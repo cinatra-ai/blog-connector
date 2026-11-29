@@ -49,6 +49,12 @@
       "capabilities"
     ],
     "sdkAbiRange": "^2",
-    "consumes": []
+    "consumes": [],
+    "borderWords": {
+      "vendor": [],
+      "domain": [
+        "blog"
+      ]
+    }
   }
 }
