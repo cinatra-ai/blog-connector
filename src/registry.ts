@@ -19,7 +19,7 @@ class BlogConnectorRegistryImpl {
 
   // Host-injected, lazily-PULLED resolver for connectors registered out-of-band —
   // e.g. a hot-installed vendor connector whose serverEntry self-registers via
-  // `ctx.capabilities.registerProvider("blog-connector", …)`. NEVER copied into
+  // `ctx.capabilities.registerProvider("blog-provider", …)`. NEVER copied into
   // `entries`: it is resolved on every read so a teardown (the host capability
   // registry's `invalidateProvidersForPackage`) is reflected immediately and no
   // stale connector lingers. Wired by the host through
