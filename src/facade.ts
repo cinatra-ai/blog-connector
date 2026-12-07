@@ -89,11 +89,10 @@ export interface BlogSystemDeps {
   /**
    * Optional host-injected resolver for connectors registered OUT-OF-BAND via the
    * capability registry — a hot-installed vendor connector self-registers through
-   * `ctx.capabilities.registerProvider("blog-connector", …)` rather than the
+   * `ctx.capabilities.registerProvider("blog-provider", …)` rather than the
    * host naming its scope. Pulled LAZILY by the registry on every read, so a
-   * teardown is reflected immediately and nothing is copied/cached. The host wires
-   * it from `resolveCapabilityProviders("blog-connector")` in
-   * src/lib/register-blog-providers.ts.
+   * teardown is reflected immediately and nothing is copied/cached. This
+   * package's `register(ctx)` wires it from `resolveSiteConnectors(ctx)`.
    */
   resolveConnectorProviders?: () => readonly BlogConnector[];
 }

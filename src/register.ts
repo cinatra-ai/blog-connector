@@ -7,8 +7,9 @@
 //     publishes at boot;
 //   - the routing chain (explicit → instance hint → `default`) lives entirely
 //     in-package, and the generic `defaultBlogConnector` is registered here;
-//   - site connectors that self-registered behind the `blog-connector`
-//     capability surface through the registry's lazy external resolver.
+//   - site connectors that self-registered behind the `blog-provider`
+//     capability (or, for now, the older `blog-connector` key) surface through
+//     the registry's lazy external resolver.
 //
 // It also registers the `blog_connector_list` MCP primitive through
 // `ctx.mcp.registerTool` — the primitive lists the blog connectors registered
@@ -37,6 +38,27 @@ import { defaultBlogConnector } from "./default-connector";
 import type { BlogConnector } from "./contract";
 
 const PACKAGE_NAME = "@cinatra-ai/blog-connector";
+
+// The capability key concrete blog site connectors register under, in the
+// grammar of its siblings (`crm-provider`, `pm-provider`). Inlined: the SDK
+// is type-only here (host-peer value-import gate).
+export const BLOG_PROVIDER_CAPABILITY = "blog-provider";
+
+// The older key, named after this package. It goes once the host registers
+// under BLOG_PROVIDER_CAPABILITY (cinatra-ai/cinatra#5319).
+export const LEGACY_BLOG_CONNECTOR_CAPABILITY = "blog-connector";
+
+/**
+ * The site connectors registered through the capability registry: those under
+ * the current key first, then those under the older key. The registry keeps the
+ * FIRST connector per connectorId, so on a duplicate id the current key wins.
+ */
+export function resolveSiteConnectors(ctx: ExtensionHostContext): BlogConnector[] {
+  return [BLOG_PROVIDER_CAPABILITY, LEGACY_BLOG_CONNECTOR_CAPABILITY]
+    .flatMap((capability) => ctx.capabilities.resolveProviders(capability))
+    .map((p) => p.impl)
+    .filter(isBlogConnector);
+}
 
 // Structural guard: a capability impl is `unknown` by contract — validate the
 // BlogConnector shape before the registry trusts it.
@@ -104,12 +126,8 @@ export function register(ctx: ExtensionHostContext): void {
     ) => Promise<BlogImageMaterializeResult>,
     projectStore: routing.projectStore as BlogProjectStore,
     // Lazy capability-provider source: site connectors that registered behind
-    // the `blog-connector` capability surface to both registry read paths.
-    resolveConnectorProviders: () =>
-      ctx.capabilities
-        .resolveProviders("blog-connector")
-        .map((p) => p.impl)
-        .filter(isBlogConnector),
+    // the blog provider capability surface to both registry read paths.
+    resolveConnectorProviders: () => resolveSiteConnectors(ctx),
   });
   registerBlogConnector(defaultBlogConnector);
 
