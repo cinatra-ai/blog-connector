@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import type { ExtensionHostContext } from "@cinatra-ai/sdk-extensions";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import type { BlogSystemProvider, ExtensionHostContext } from "@cinatra-ai/sdk-extensions";
 import { register } from "../register";
 import { blogConnectorRegistry, listInstalledBlogConnectors } from "../registry";
 import type { BlogConnector } from "../contract";
@@ -18,14 +18,14 @@ function fakeConnector(id: string, name: string): BlogConnector {
   } as unknown as BlogConnector;
 }
 
-/** Runs the server entry; returns what it registered, per capability. */
-function activate(providers: Record<string, BlogConnector[]>): Record<string, unknown> {
+/** Runs the server entry on a host with these routing members; returns what it registered, per capability. */
+function activate(providers: Record<string, BlogConnector[]>, routing: object = {}): Record<string, unknown> {
   const registered: Record<string, unknown> = {};
   const ctx = {
     capabilities: {
       resolveProviders: (capability: string) => {
         if (capability === "@cinatra-ai/host:blog-routing") {
-          return [{ packageName: "@cinatra-ai/host", impl: { projectStore: {} } }];
+          return [{ packageName: "@cinatra-ai/host", impl: { projectStore: {}, ...routing } }];
         }
         return (providers[capability] ?? []).map((impl) => ({ packageName: "@example-org/site-connector", impl }));
       },
@@ -78,12 +78,15 @@ describe("register(ctx) — site connector capability keys", () => {
 });
 
 describe("register(ctx) — the blog-system facade it publishes", () => {
-  it("builds drafts and makes no image artifact (cinatra-ai/cinatra#4529)", () => {
-    const registered = activate({});
+  it("keeps every member of the SDK contract, and the image member refuses without a write (cinatra-ai/cinatra#4529)", async () => {
+    const hostImageWriter = vi.fn(async () => ({ artifactId: "a", representationRevisionId: "r" }));
+    const registered = activate({}, { materializeBlogImage: hostImageWriter });
     expect(Object.keys(registered)).toEqual(["blog-system"]);
-    expect(Object.keys(registered["blog-system"] as object).sort()).toEqual([
-      "buildDraftPayload",
-      "getWordPressContentConverter",
-    ]);
+    const facade = registered["blog-system"] as BlogSystemProvider;
+    expect(Object.keys(facade).sort()).toEqual(["buildDraftPayload", "getWordPressContentConverter", "materializeBlogImage"]);
+    await expect(facade.materializeBlogImage({ imageBase64: "AAAA", imageMimeType: "image/png" })).rejects.toThrow(
+      "the agent that makes the image files it",
+    );
+    expect(hostImageWriter).not.toHaveBeenCalled();
   });
 });

@@ -136,6 +136,11 @@ export function register(ctx: ExtensionHostContext): void {
         input: Parameters<typeof buildBlogDraftPayloadThroughSystem>[0],
         opts: Parameters<typeof buildBlogDraftPayloadThroughSystem>[1],
       ) => buildBlogDraftPayloadThroughSystem(input, opts),
+      // The SDK contract and the host's guard require this member until the next
+      // SDK major version. It writes nothing (cinatra-ai/cinatra#4529).
+      materializeBlogImage: async (): Promise<never> => {
+        throw new Error("The blog connector does not store images: the agent that makes the image files it.");
+      },
       getWordPressContentConverter: (wordpressInstanceId: string) =>
         getWordPressContentConverter(wordpressInstanceId) ?? null,
     },
