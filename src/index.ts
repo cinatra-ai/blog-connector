@@ -37,14 +37,11 @@ export {
 export {
   configureBlogSystem,
   buildBlogDraftPayloadThroughSystem,
-  materializeBlogImageThroughSystem,
   getBlogProjectStore,
 } from "./facade";
 
 export type {
   BlogSystemDeps,
-  BlogImageMaterializeInput,
-  BlogImageMaterializeResult,
   BlogProjectStore,
   BlogProjectSummary,
 } from "./facade";

@@ -2,9 +2,8 @@
 //
 // Transport-registration cutover: this facade CONFIGURES ITSELF at activation — the host no longer
 // imports this package to call `configureBlogSystem`:
-//   - the two HOST-side impls (blog-image materializer, project store) are
-//     resolved from the `@cinatra-ai/host:blog-routing` capability the host
-//     publishes at boot;
+//   - the HOST-side project store is resolved from the
+//     `@cinatra-ai/host:blog-routing` capability the host publishes at boot;
 //   - the routing chain (explicit → instance hint → `default`) lives entirely
 //     in-package, and the generic `defaultBlogConnector` is registered here;
 //   - site connectors that self-registered behind the `blog-provider`
@@ -28,9 +27,6 @@ import { listInstalledBlogConnectors, registerBlogConnector, blogConnectorRegist
 import {
   configureBlogSystem,
   buildBlogDraftPayloadThroughSystem,
-  materializeBlogImageThroughSystem,
-  type BlogImageMaterializeInput,
-  type BlogImageMaterializeResult,
   type BlogProjectStore,
 } from "./facade";
 import { getWordPressContentConverter } from "./legacy-converter-registry";
@@ -121,9 +117,6 @@ export function register(ctx: ExtensionHostContext): void {
   }
   configureBlogSystem({
     resolveConnectorId,
-    materializeBlogImage: routing.materializeBlogImage as (
-      input: BlogImageMaterializeInput,
-    ) => Promise<BlogImageMaterializeResult>,
     projectStore: routing.projectStore as BlogProjectStore,
     // Lazy capability-provider source: site connectors that registered behind
     // the blog provider capability surface to both registry read paths.
@@ -135,9 +128,7 @@ export function register(ctx: ExtensionHostContext): void {
   // (src/lib/blog/*) resolve the facade entry points through the capability
   // registry instead of value-importing this package. The impls delegate to
   // the SAME facade functions configured above; provider absence degrades the
-  // host features per call (draft build / image materialization fail with a
-  // descriptive error; the WP content-convert primitive falls back to its
-  // existing passthrough result).
+  // host features per call (the draft build fails with a descriptive error).
   ctx.capabilities.registerProvider("blog-system", {
     packageName: PACKAGE_NAME,
     impl: {
@@ -145,8 +136,11 @@ export function register(ctx: ExtensionHostContext): void {
         input: Parameters<typeof buildBlogDraftPayloadThroughSystem>[0],
         opts: Parameters<typeof buildBlogDraftPayloadThroughSystem>[1],
       ) => buildBlogDraftPayloadThroughSystem(input, opts),
-      materializeBlogImage: (input: BlogImageMaterializeInput) =>
-        materializeBlogImageThroughSystem(input),
+      // The SDK contract and the host's guard require this member until the next
+      // SDK major version. It writes nothing (cinatra-ai/cinatra#4529).
+      materializeBlogImage: async (): Promise<never> => {
+        throw new Error("The blog connector does not store images: the agent that makes the image files it.");
+      },
       getWordPressContentConverter: (wordpressInstanceId: string) =>
         getWordPressContentConverter(wordpressInstanceId) ?? null,
     },

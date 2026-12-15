@@ -23,27 +23,10 @@ import type {
 import { blogConnectorRegistry } from "./registry";
 
 /**
- * Input shape for the host-side `materializeBlogImage` impl. The facade
- * passes through without ever touching `@/lib` directly.
- */
-export type BlogImageMaterializeInput = {
-  imageBase64: string;
-  imageMimeType: string;
-  title?: string;
-  createdByRunId?: string | null;
-};
-
-export type BlogImageMaterializeResult = {
-  artifactId: string;
-  representationRevisionId: string;
-};
-
-/**
- * Operational metadata + artifact-ref operations on a blog project, exposed
- * to the facade so it never has to import host-side blog modules directly.
- * Narrow on purpose: future `blog_project_*` / `blog_post_update` primitives
- * can widen this as more blog capabilities migrate into the facade.
- * No content bytes — refs only; image artifacts are canonical.
+ * Operational metadata of a blog project, exposed to the facade so it never
+ * has to import host-side blog modules directly. Read-only: this connector
+ * creates no content and changes no artifact references
+ * (cinatra-ai/cinatra#4529).
  */
 export type BlogProjectSummary = {
   id: string;
@@ -56,13 +39,6 @@ export type BlogProjectSummary = {
 export interface BlogProjectStore {
   listProjects(): Promise<BlogProjectSummary[]>;
   getProject(projectId: string): Promise<BlogProjectSummary | null>;
-  updatePostImageArtifactRefs(input: {
-    projectId: string;
-    postId: string;
-    imageArtifactId?: string;
-    imageRepresentationRevisionId?: string;
-    imagePrompt?: string;
-  }): Promise<void>;
 }
 
 /**
@@ -70,11 +46,6 @@ export interface BlogProjectStore {
  *   1. explicit `connectorId` (caller passed it)
  *   2. `WordPressInstanceSettings.blogConnectorId` (per-instance default)
  *   3. registered "default" generic connector
- *
- * Host-injected `materializeBlogImage` routes Gemini-produced image bytes
- * through the semantic-artifact pipeline. Optional so the facade still loads
- * in test contexts that don't wire it; runtime callers throw a clear error if
- * it is missing.
  */
 export interface BlogSystemDeps {
   resolveConnectorId: (opts: {
@@ -82,9 +53,6 @@ export interface BlogSystemDeps {
     /** Per-instance default if the WP-instance row carries `blogConnectorId`. */
     instanceBlogConnectorId?: string;
   }) => Promise<string>;
-  materializeBlogImage?: (
-    input: BlogImageMaterializeInput,
-  ) => Promise<BlogImageMaterializeResult>;
   projectStore?: BlogProjectStore;
   /**
    * Optional host-injected resolver for connectors registered OUT-OF-BAND via the
@@ -163,26 +131,6 @@ export async function buildBlogDraftPayloadThroughSystem(
   });
   const connector = getProvider(connectorId);
   return connector.buildDraftPayload(input);
-}
-
-/**
- * Materialize Gemini-produced blog image bytes into a
- * `@cinatra-ai/blog-image-artifact`. Mirrors
- * `buildBlogDraftPayloadThroughSystem` — facade is the chokepoint;
- * host injects the concrete impl via `configureBlogSystem`.
- */
-export async function materializeBlogImageThroughSystem(
-  input: BlogImageMaterializeInput,
-): Promise<BlogImageMaterializeResult> {
-  const deps = getDeps();
-  if (!deps.materializeBlogImage) {
-    throw new Error(
-      "@cinatra-ai/blog-connector: `materializeBlogImage` not configured. " +
-        "Add it to the configureBlogSystem(...) call in " +
-        "src/lib/register-blog-providers.ts.",
-    );
-  }
-  return deps.materializeBlogImage(input);
 }
 
 /**
