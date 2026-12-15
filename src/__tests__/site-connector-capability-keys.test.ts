@@ -18,20 +18,25 @@ function fakeConnector(id: string, name: string): BlogConnector {
   } as unknown as BlogConnector;
 }
 
-function activate(providers: Record<string, BlogConnector[]>): void {
+/** Runs the server entry; returns what it registered, per capability. */
+function activate(providers: Record<string, BlogConnector[]>): Record<string, unknown> {
+  const registered: Record<string, unknown> = {};
   const ctx = {
     capabilities: {
       resolveProviders: (capability: string) => {
         if (capability === "@cinatra-ai/host:blog-routing") {
-          return [{ packageName: "@cinatra-ai/host", impl: { projectStore: {}, materializeBlogImage: async () => ({}) } }];
+          return [{ packageName: "@cinatra-ai/host", impl: { projectStore: {} } }];
         }
         return (providers[capability] ?? []).map((impl) => ({ packageName: "@example-org/site-connector", impl }));
       },
-      registerProvider: () => {},
+      registerProvider: (capability: string, provider: { impl: unknown }) => {
+        registered[capability] = provider.impl;
+      },
     },
     mcp: { registerTool: () => {} },
   } as unknown as ExtensionHostContext;
   register(ctx);
+  return registered;
 }
 
 function listed(id: string): BlogConnector[] {
@@ -69,5 +74,16 @@ describe("register(ctx) — site connector capability keys", () => {
     activate({});
     expect(blogConnectorRegistry.get("site")).toBeNull();
     expect(listInstalledBlogConnectors().map((c) => c.definition.connectorId)).toEqual(["default"]);
+  });
+});
+
+describe("register(ctx) — the blog-system facade it publishes", () => {
+  it("builds drafts and makes no image artifact (cinatra-ai/cinatra#4529)", () => {
+    const registered = activate({});
+    expect(Object.keys(registered)).toEqual(["blog-system"]);
+    expect(Object.keys(registered["blog-system"] as object).sort()).toEqual([
+      "buildDraftPayload",
+      "getWordPressContentConverter",
+    ]);
   });
 });

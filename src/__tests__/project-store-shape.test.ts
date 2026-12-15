@@ -30,9 +30,6 @@ function makeStubStore(): BlogProjectStore & { calls: string[] } {
       calls.push(`getProject:${id}`);
       return SAMPLE;
     },
-    updatePostImageArtifactRefs: async (input) => {
-      calls.push(`updatePostImageArtifactRefs:${input.projectId}:${input.postId}`);
-    },
   };
 }
 
@@ -48,17 +45,7 @@ describe("getBlogProjectStore projectStore facade", () => {
     const store = getBlogProjectStore();
     await store.listProjects();
     await store.getProject("p1");
-    await store.updatePostImageArtifactRefs({
-      projectId: "p1",
-      postId: "post1",
-      imageArtifactId: "art1",
-      imageRepresentationRevisionId: "rev1",
-    });
-    expect(stub.calls).toEqual([
-      "listProjects",
-      "getProject:p1",
-      "updatePostImageArtifactRefs:p1:post1",
-    ]);
+    expect(stub.calls).toEqual(["listProjects", "getProject:p1"]);
   });
 
   it("throws a clear error when projectStore is missing", () => {
