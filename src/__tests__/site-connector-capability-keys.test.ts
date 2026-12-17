@@ -84,7 +84,8 @@ describe("register(ctx) — the blog-system facade it publishes", () => {
     expect(Object.keys(registered)).toEqual(["blog-system"]);
     const facade = registered["blog-system"] as BlogSystemProvider;
     expect(Object.keys(facade).sort()).toEqual(["buildDraftPayload", "getWordPressContentConverter", "materializeBlogImage"]);
-    await expect(facade.materializeBlogImage({ imageBase64: "AAAA", imageMimeType: "image/png" })).rejects.toThrow(
+    // Newer hosts type this member as optional; the line above shows that this connector still has it.
+    await expect(facade.materializeBlogImage!({ imageBase64: "AAAA", imageMimeType: "image/png" })).rejects.toThrow(
       "the agent that makes the image files it",
     );
     expect(hostImageWriter).not.toHaveBeenCalled();
