@@ -10,6 +10,7 @@ import "server-only";
 // ---------------------------------------------------------------------------
 
 import { z } from "zod";
+import { NO_OUTWARD } from "../outward-statement";
 import { listInstalledBlogConnectors } from "../registry";
 
 // Structural tool-server type — kept STRUCTURAL (not imported from
@@ -35,6 +36,8 @@ export function registerBlogPrimitives(server: BlogToolServer): void {
         "connector (e.g. `default` for generic WP, `ossflywheel` for the ossflywheel " +
         "Elementor layout). Returns `{items: Array<{connectorId, name, slug, description, settingsHref?, supportsElementor?}>}`.",
       inputSchema: blogConnectorListInputSchema,
+      // cinatra#4515: it only reads; see ../outward-statement.ts.
+      ...NO_OUTWARD,
     },
     async () => {
       const items = listInstalledBlogConnectors().map((c) => ({
