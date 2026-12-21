@@ -78,16 +78,13 @@ describe("register(ctx) — site connector capability keys", () => {
 });
 
 describe("register(ctx) — the blog-system facade it publishes", () => {
-  it("keeps every member of the SDK contract, and the image member refuses without a write (cinatra-ai/cinatra#4529)", async () => {
+  it("publishes no image member: the agent that makes an image files it (cinatra-ai/cinatra#4529)", () => {
     const hostImageWriter = vi.fn(async () => ({ artifactId: "a", representationRevisionId: "r" }));
     const registered = activate({}, { materializeBlogImage: hostImageWriter });
     expect(Object.keys(registered)).toEqual(["blog-system"]);
     const facade = registered["blog-system"] as BlogSystemProvider;
-    expect(Object.keys(facade).sort()).toEqual(["buildDraftPayload", "getWordPressContentConverter", "materializeBlogImage"]);
-    // Newer hosts type this member as optional; the line above shows that this connector still has it.
-    await expect(facade.materializeBlogImage!({ imageBase64: "AAAA", imageMimeType: "image/png" })).rejects.toThrow(
-      "the agent that makes the image files it",
-    );
+    expect(Object.keys(facade).sort()).toEqual(["buildDraftPayload", "getWordPressContentConverter"]);
+    expect("materializeBlogImage" in facade).toBe(false);
     expect(hostImageWriter).not.toHaveBeenCalled();
   });
 });
