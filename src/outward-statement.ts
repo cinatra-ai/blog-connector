@@ -6,7 +6,8 @@
 // than SDK ABI 2.9.0 cannot read the value and holds the tool during an agent
 // run.
 //
-// Both roads that register the tool (`mcp/module.ts` and `register.ts`) spread
-// this one constant, so they cannot state different things. It is spread, not
-// written inline, so an SDK config type without the field still accepts it.
+// `mcp/module.ts` spreads this constant, so an SDK config type without the field
+// still accepts it. `register.ts` states the same value as a literal member of
+// its tool object (`outward: "none"`), because the host authz inventory reads
+// only the literal members of a `ctx.mcp.registerTool({ ... })` call.
 export const NO_OUTWARD = { outward: "none" as const };
