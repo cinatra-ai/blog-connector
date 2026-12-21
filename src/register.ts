@@ -31,7 +31,6 @@ import {
 } from "./facade";
 import { getWordPressContentConverter } from "./legacy-converter-registry";
 import { defaultBlogConnector } from "./default-connector";
-import { NO_OUTWARD } from "./outward-statement";
 import type { BlogConnector } from "./contract";
 
 const PACKAGE_NAME = "@cinatra-ai/blog-connector";
@@ -149,8 +148,10 @@ export function register(ctx: ExtensionHostContext): void {
       "the WordPress connection UI selector to pick a site-specific connector " +
       "(e.g. `default` for generic WP, `ossflywheel` for the Elementor layout).",
     inputSchema: blogConnectorListInputSchema,
-    // cinatra#4515: it only reads; see ./outward-statement.ts.
-    ...NO_OUTWARD,
+    // cinatra#4515: it only reads; see ./outward-statement.ts. Written as a
+    // literal member, not a spread: the host authz inventory reads only the
+    // literal members of a registration object and refuses a spread in it.
+    outward: "none",
     handler: async () =>
       listInstalledBlogConnectors().map((c) => ({
         connectorId: c.definition.connectorId,
