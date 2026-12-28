@@ -148,7 +148,6 @@ export const defaultBlogConnector: BlogConnector = {
     slug: "default",
     description:
       "Generic WordPress draft path — markdown→HTML only. No site-specific template injection or Elementor logic. Used for any WP instance without a vendor-scoped blog connector binding.",
-    supportsElementor: false,
   },
 
   async buildDraftPayload(
@@ -177,18 +176,15 @@ export const defaultBlogConnector: BlogConnector = {
       );
     }
 
+    // The host sets the featured image on the post itself.
     // Generic path: the article HTML IS the post content. No template
     // injection, no Elementor — a site that needs either MUST bind a
     // vendor-scoped connector (e.g. `@oss-flywheel/blog-connector`).
     const createPayload = {
-      ...(latestPost?.writableTemplate ?? {}),
       title,
       content: articleHtml,
       excerpt,
       status: "draft" as const,
-      ...(input.featuredMedia
-        ? { featured_media: input.featuredMedia.id }
-        : {}),
     };
 
     return { createPayload, postMeta: undefined };

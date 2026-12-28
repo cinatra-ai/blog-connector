@@ -11,7 +11,7 @@ import type { BlogConnector } from "../contract";
 
 function fakeConnector(id: string, name: string): BlogConnector {
   return {
-    definition: { connectorId: id, name, slug: id, description: "", settingsHref: "", supportsElementor: false },
+    definition: { connectorId: id, name, slug: id, description: "", settingsHref: "" },
     buildDraftPayload: async () => ({
       createPayload: { title: "", excerpt: "", status: "draft", content: "" },
     }),
@@ -78,13 +78,13 @@ describe("register(ctx) — site connector capability keys", () => {
 });
 
 describe("register(ctx) — the blog-system facade it publishes", () => {
-  it("publishes no image member: the agent that makes an image files it (cinatra-ai/cinatra#4529)", () => {
+  it("publishes only the member the host calls: no image member (cinatra-ai/cinatra#4529), no converter lookup", () => {
     const hostImageWriter = vi.fn(async () => ({ artifactId: "a", representationRevisionId: "r" }));
     const registered = activate({}, { materializeBlogImage: hostImageWriter });
     expect(Object.keys(registered)).toEqual(["blog-system"]);
     const facade = registered["blog-system"] as BlogSystemProvider;
-    expect(Object.keys(facade).sort()).toEqual(["buildDraftPayload", "getWordPressContentConverter"]);
-    expect("materializeBlogImage" in facade).toBe(false);
+    // The one member the host calls; no lookup named for one blog system (cinatra-ai/cinatra#5121).
+    expect(Object.keys(facade)).toEqual(["buildDraftPayload"]);
     expect(hostImageWriter).not.toHaveBeenCalled();
   });
 });

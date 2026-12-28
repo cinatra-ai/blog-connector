@@ -49,15 +49,3 @@ export type {
 // ── Default generic connector ─────────────────────────────────────────────
 
 export { defaultBlogConnector } from "./default-connector";
-
-// ── Legacy converter registry (DEPRECATED) ────────────────────────────────
-
-export {
-  registerWordPressContentConverter,
-  getWordPressContentConverter,
-} from "./legacy-converter-registry";
-export type {
-  WordPressContentConverterInput,
-  WordPressContentConverterOutput,
-  WordPressContentConverterFn,
-} from "./legacy-converter-registry";

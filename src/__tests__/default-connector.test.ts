@@ -43,14 +43,19 @@ describe("defaultBlogConnector.buildDraftPayload (generic, no injection)", () =>
     expect(result.postMeta).toBeUndefined();
   });
 
-  it("passes featured_media through when provided", async () => {
+  it("returns only the title, the content, the excerpt and the status (cinatra-ai/cinatra#5121)", async () => {
     const result = await defaultBlogConnector.buildDraftPayload({
       postTitle: "T",
       postExcerpt: "",
       blogPostContent: "Body.",
+      latestPublishedPost: { writableTemplate: { title: "Old", content: "", excerpt: "E", sticky: true } },
       featuredMedia: { id: 42, url: "https://cdn.example/img.png" },
     });
-    expect(result.createPayload.featured_media).toBe(42);
+    expect(result.createPayload).toEqual({ title: "T", content: "<p>Body.</p>", excerpt: "E", status: "draft" });
+  });
+
+  it("describes itself without a flag for one site plugin (cinatra-ai/cinatra#5121)", () => {
+    expect(Object.keys(defaultBlogConnector.definition).sort()).toEqual(["connectorId", "description", "name", "slug"]);
   });
 
   it("emits only the generic article HTML regardless of the rendered template", async () => {
