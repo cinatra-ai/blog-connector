@@ -51,7 +51,7 @@ describe("defaultBlogConnector.buildDraftPayload (generic, no injection)", () =>
       latestPublishedPost: { writableTemplate: { title: "Old", content: "", excerpt: "E", sticky: true } },
       featuredMedia: { id: 42, url: "https://cdn.example/img.png" },
     });
-    expect(result.createPayload).toEqual({ title: "T", content: "<p>Body.</p>", excerpt: "E", status: "draft" });
+    expect(result.createPayload).toStrictEqual({ title: "T", content: "<p>Body.</p>", excerpt: "E", status: "draft" });
   });
 
   it("describes itself without a flag for one site plugin (cinatra-ai/cinatra#5121)", () => {

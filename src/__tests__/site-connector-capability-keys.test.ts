@@ -85,6 +85,9 @@ describe("register(ctx) — the blog-system facade it publishes", () => {
     const facade = registered["blog-system"] as BlogSystemProvider;
     // The one member the host calls; no lookup named for one blog system (cinatra-ai/cinatra#5121).
     expect(Object.keys(facade)).toEqual(["buildDraftPayload"]);
+    // Inherited members count too.
+    expect("materializeBlogImage" in facade).toBe(false);
+    expect("getWordPressContentConverter" in facade).toBe(false);
     expect(hostImageWriter).not.toHaveBeenCalled();
   });
 });
