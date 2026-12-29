@@ -29,7 +29,6 @@ import {
   buildBlogDraftPayloadThroughSystem,
   type BlogProjectStore,
 } from "./facade";
-import { getWordPressContentConverter } from "./legacy-converter-registry";
 import { defaultBlogConnector } from "./default-connector";
 import type { BlogConnector } from "./contract";
 
@@ -136,8 +135,6 @@ export function register(ctx: ExtensionHostContext): void {
         input: Parameters<typeof buildBlogDraftPayloadThroughSystem>[0],
         opts: Parameters<typeof buildBlogDraftPayloadThroughSystem>[1],
       ) => buildBlogDraftPayloadThroughSystem(input, opts),
-      getWordPressContentConverter: (wordpressInstanceId: string) =>
-        getWordPressContentConverter(wordpressInstanceId) ?? null,
     },
   });
 
@@ -145,8 +142,8 @@ export function register(ctx: ExtensionHostContext): void {
     name: "blog_connector_list",
     description:
       "List the blog connectors registered with the blog-content facade. Used by " +
-      "the WordPress connection UI selector to pick a site-specific connector " +
-      "(e.g. `default` for generic WP, `ossflywheel` for the Elementor layout).",
+      "the connection UI selector to pick a site-specific connector; each " +
+      "connector states in its description which layouts it writes.",
     inputSchema: blogConnectorListInputSchema,
     // cinatra#4515: it only reads; see ./outward-statement.ts. Written as a
     // literal member, not a spread: the host authz inventory reads only the
@@ -159,7 +156,6 @@ export function register(ctx: ExtensionHostContext): void {
         slug: c.definition.slug,
         description: c.definition.description,
         settingsHref: c.definition.settingsHref,
-        supportsElementor: c.definition.supportsElementor,
       })),
   });
 }

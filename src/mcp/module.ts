@@ -32,9 +32,9 @@ export function registerBlogPrimitives(server: BlogToolServer): void {
       title: "blog_connector_list",
       description:
         "List the blog connectors registered with the @cinatra-ai/blog-connector " +
-        "facade. Used by the WordPress connection UI selector to pick a site-specific " +
-        "connector (e.g. `default` for generic WP, `ossflywheel` for the ossflywheel " +
-        "Elementor layout). Returns `{items: Array<{connectorId, name, slug, description, settingsHref?, supportsElementor?}>}`.",
+        "facade. Used by the connection UI selector to pick a site-specific connector; " +
+        "each connector states in its description which layouts it writes. " +
+        "Returns `{items: Array<{connectorId, name, slug, description, settingsHref?}>}`.",
       inputSchema: blogConnectorListInputSchema,
       // cinatra#4515: it only reads; see ../outward-statement.ts.
       ...NO_OUTWARD,
@@ -46,7 +46,6 @@ export function registerBlogPrimitives(server: BlogToolServer): void {
         slug: c.definition.slug,
         description: c.definition.description,
         settingsHref: c.definition.settingsHref,
-        supportsElementor: c.definition.supportsElementor,
       }));
       return {
         content: [

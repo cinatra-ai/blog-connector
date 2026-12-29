@@ -13,7 +13,7 @@ import type { BlogConnector } from "../contract";
 
 function fakeConnector(id: string): BlogConnector {
   return {
-    definition: { connectorId: id, name: id, slug: id, description: "", settingsHref: "", supportsElementor: false },
+    definition: { connectorId: id, name: id, slug: id, description: "", settingsHref: "" },
     buildDraftPayload: async () => ({
       createPayload: { title: "", excerpt: "", status: "draft", content: "" },
     }),
