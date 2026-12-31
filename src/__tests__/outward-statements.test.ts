@@ -35,10 +35,7 @@ describe("what each blog tool states about acting outward (cinatra#4515)", () =>
     const stated: Record<string, unknown> = {};
     const ctx = {
       capabilities: {
-        resolveProviders: (capability: string) =>
-          capability === "@cinatra-ai/host:blog-routing"
-            ? [{ packageName: "@cinatra-ai/host", impl: { projectStore: {} } }]
-            : [],
+        resolveProviders: () => [],
         registerProvider: () => {},
       },
       mcp: {
