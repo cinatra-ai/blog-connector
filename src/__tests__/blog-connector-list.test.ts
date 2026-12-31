@@ -37,8 +37,7 @@ describe("blog_connector_list", () => {
     let handler: (() => Promise<unknown>) | undefined;
     register({
       capabilities: {
-        resolveProviders: (capability: string) =>
-          capability === "@cinatra-ai/host:blog-routing" ? [{ packageName: "@cinatra-ai/host", impl: { projectStore: {} } }] : [],
+        resolveProviders: () => [],
         registerProvider: () => {},
       },
       mcp: { registerTool: (tool: { handler: () => Promise<unknown> }) => { handler = tool.handler; } },
