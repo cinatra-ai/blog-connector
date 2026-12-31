@@ -23,25 +23,6 @@ import type {
 import { blogConnectorRegistry } from "./registry";
 
 /**
- * Operational metadata of a blog project, exposed to the facade so it never
- * has to import host-side blog modules directly. Read-only: this connector
- * creates no content and changes no artifact references
- * (cinatra-ai/cinatra#4529).
- */
-export type BlogProjectSummary = {
-  id: string;
-  name: string;
-  companyUrl: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export interface BlogProjectStore {
-  listProjects(): Promise<BlogProjectSummary[]>;
-  getProject(projectId: string): Promise<BlogProjectSummary | null>;
-}
-
-/**
  * Routing chain — implemented in the host via `configureBlogSystem`. Today:
  *   1. explicit `connectorId` (caller passed it)
  *   2. `WordPressInstanceSettings.blogConnectorId` (per-instance default)
@@ -53,7 +34,6 @@ export interface BlogSystemDeps {
     /** Per-instance default if the WP-instance row carries `blogConnectorId`. */
     instanceBlogConnectorId?: string;
   }) => Promise<string>;
-  projectStore?: BlogProjectStore;
   /**
    * Optional host-injected resolver for connectors registered OUT-OF-BAND via the
    * capability registry — a hot-installed vendor connector self-registers through
@@ -103,7 +83,7 @@ function getProvider(id: string): BlogConnector {
     throw new Error(
       `@cinatra-ai/blog-connector: no blog connector registered for id "${id}". ` +
         `Registered: [${known || "<none>"}]. ` +
-        `Add a registerBlogConnector(...) call in src/lib/register-blog-providers.ts.`,
+        `Register the site connector under the "blog-provider" capability.`,
     );
   }
   return connector;
@@ -131,20 +111,4 @@ export async function buildBlogDraftPayloadThroughSystem(
   });
   const connector = getProvider(connectorId);
   return connector.buildDraftPayload(input);
-}
-
-/**
- * Access the host-injected `BlogProjectStore`. Throws if the facade is
- * configured without a project store — every runtime caller must wire it.
- */
-export function getBlogProjectStore(): BlogProjectStore {
-  const deps = getDeps();
-  if (!deps.projectStore) {
-    throw new Error(
-      "@cinatra-ai/blog-connector: `projectStore` not configured. " +
-        "Add it to the configureBlogSystem(...) call in " +
-        "src/lib/register-blog-providers.ts.",
-    );
-  }
-  return deps.projectStore;
 }

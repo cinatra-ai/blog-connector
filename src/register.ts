@@ -1,9 +1,8 @@
 // The blog-connector's `register(ctx)` server entry.
 //
 // Transport-registration cutover: this facade CONFIGURES ITSELF at activation — the host no longer
-// imports this package to call `configureBlogSystem`:
-//   - the HOST-side project store is resolved from the
-//     `@cinatra-ai/host:blog-routing` capability the host publishes at boot;
+// imports this package to call `configureBlogSystem`, and the facade asks the
+// host for no service of its own:
 //   - the routing chain (explicit → instance hint → `default`) lives entirely
 //     in-package, and the generic `defaultBlogConnector` is registered here;
 //   - site connectors that self-registered behind the `blog-provider`
@@ -14,20 +13,16 @@
 // `ctx.mcp.registerTool` — the primitive lists the blog connectors registered
 // with the facade (no actor/tenant context needed).
 //
-// SDK imports here are TYPE-ONLY (host-peer value-import gate): the host
-// routing impls arrive as DATA through `ctx.capabilities`.
+// SDK imports here are TYPE-ONLY (host-peer value-import gate): site
+// connectors arrive as DATA through `ctx.capabilities`.
 
 import "server-only";
 import { z } from "zod";
-import type {
-  ExtensionHostContext,
-  HostBlogRoutingService,
-} from "@cinatra-ai/sdk-extensions";
+import type { ExtensionHostContext } from "@cinatra-ai/sdk-extensions";
 import { listInstalledBlogConnectors, registerBlogConnector, blogConnectorRegistry } from "./registry";
 import {
   configureBlogSystem,
   buildBlogDraftPayloadThroughSystem,
-  type BlogProjectStore,
 } from "./facade";
 import { defaultBlogConnector } from "./default-connector";
 import type { BlogConnector } from "./contract";
@@ -97,37 +92,23 @@ async function resolveConnectorId(opts: {
   return "default";
 }
 
-function hostBlogRouting(ctx: ExtensionHostContext): HostBlogRoutingService | null {
-  const provider = ctx.capabilities.resolveProviders("@cinatra-ai/host:blog-routing")[0];
-  return (provider?.impl as HostBlogRoutingService | undefined) ?? null;
-}
-
 const blogConnectorListInputSchema = z.object({});
 
 export function register(ctx: ExtensionHostContext): void {
-  // Self-configure the facade. The host routing service is REQUIRED on a
-  // cutover host (published by a boot import well before activation).
-  const routing = hostBlogRouting(ctx);
-  if (!routing) {
-    throw new Error(
-      `${PACKAGE_NAME}: host service "@cinatra-ai/host:blog-routing" is not registered — ` +
-        `the host boot wiring (register-blog-providers) must run before activation.`,
-    );
-  }
+  // Self-configure the facade.
   configureBlogSystem({
     resolveConnectorId,
-    projectStore: routing.projectStore as BlogProjectStore,
     // Lazy capability-provider source: site connectors that registered behind
     // the blog provider capability surface to both registry read paths.
     resolveConnectorProviders: () => resolveSiteConnectors(ctx),
   });
   registerBlogConnector(defaultBlogConnector);
 
-  // Lazy/guarded host-access cutover: the host's blog surfaces
-  // (src/lib/blog/*) resolve the facade entry points through the capability
-  // registry instead of value-importing this package. The impls delegate to
-  // the SAME facade functions configured above; provider absence degrades the
-  // host features per call (the draft build fails with a descriptive error).
+  // Lazy/guarded host-access cutover: a reader resolves the facade entry points
+  // through the capability registry instead of value-importing this package.
+  // The impls delegate to the SAME facade functions configured above; provider
+  // absence degrades a reader per call (the draft build fails with a
+  // descriptive error).
   ctx.capabilities.registerProvider("blog-system", {
     packageName: PACKAGE_NAME,
     impl: {

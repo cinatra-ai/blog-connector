@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { BlogSystemProvider, ExtensionHostContext } from "@cinatra-ai/sdk-extensions";
 import { register } from "../register";
+import * as packageExports from "../index";
 import { blogConnectorRegistry, listInstalledBlogConnectors } from "../registry";
 import type { BlogConnector } from "../contract";
 
@@ -89,5 +90,51 @@ describe("register(ctx) — the blog-system facade it publishes", () => {
     expect("materializeBlogImage" in facade).toBe(false);
     expect("getWordPressContentConverter" in facade).toBe(false);
     expect(hostImageWriter).not.toHaveBeenCalled();
+  });
+});
+
+// The facade needs nothing from the host to activate: core holds no blog code
+// (cinatra-ai/cinatra#4864), so it has no blog project store to publish.
+describe("register(ctx) on a host without a blog routing service", () => {
+  /** A host that publishes no service of its own for blogs. */
+  function bareHost() {
+    const asked: string[] = [];
+    const registered: Record<string, unknown> = {};
+    const ctx = {
+      capabilities: {
+        resolveProviders: (capability: string) => {
+          asked.push(capability);
+          return [];
+        },
+        registerProvider: (capability: string, provider: { impl: unknown }) => {
+          registered[capability] = provider.impl;
+        },
+      },
+      mcp: { registerTool: () => {} },
+    } as unknown as ExtensionHostContext;
+    return { ctx, asked, registered };
+  }
+
+  beforeEach(() => {
+    blogConnectorRegistry._clearForTests();
+  });
+
+  it("activates, publishes the blog-system facade and keeps the default connector", () => {
+    const { ctx, registered } = bareHost();
+    expect(() => register(ctx)).not.toThrow();
+    expect(Object.keys(registered)).toEqual(["blog-system"]);
+    expect(listInstalledBlogConnectors().map((c) => c.definition.connectorId)).toEqual(["default"]);
+  });
+
+  it("asks the host for site connectors and never for a blog routing service", () => {
+    const { ctx, asked } = bareHost();
+    register(ctx);
+    listInstalledBlogConnectors();
+    expect(asked).not.toContain("@cinatra-ai/host:blog-routing");
+    expect(asked).toContain("blog-provider");
+  });
+
+  it("offers no accessor of a blog project store", () => {
+    expect(packageExports).not.toHaveProperty("getBlogProjectStore");
   });
 });

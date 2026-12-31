@@ -37,14 +37,9 @@ export {
 export {
   configureBlogSystem,
   buildBlogDraftPayloadThroughSystem,
-  getBlogProjectStore,
 } from "./facade";
 
-export type {
-  BlogSystemDeps,
-  BlogProjectStore,
-  BlogProjectSummary,
-} from "./facade";
+export type { BlogSystemDeps } from "./facade";
 
 // ── Default generic connector ─────────────────────────────────────────────
 
