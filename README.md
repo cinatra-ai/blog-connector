@@ -8,7 +8,7 @@ The connector exposes a `blog_connector_list` MCP tool that returns the IDs, nam
 
 The default connector converts Markdown to HTML (paragraphs, headings h4-h6, bold, italic, inline code, links, lists). For sites needing template injection or Elementor layout, install a vendor-scoped connector such as `@oss-flywheel/blog-connector`, which registers under its own connector ID. Run `blog_connector_list` to verify which connectors are active.
 
-For local development, clone the repository and run `pnpm install && pnpm test` to execute the unit test suite. The connector configures itself at activation and needs no blog service from the host. Site connectors register under the `blog-provider` capability. For troubleshooting a missing connector ID at runtime, the error message lists every registered connector ID so you can confirm the expected package is installed and active.
+For local development, clone the repository and run `pnpm install && pnpm test` to execute the unit test suite. The connector configures itself at activation and needs no blog service from the host. Site connectors register under the `blog-provider` capability. When a connector ID is missing at runtime, the error message lists every registered connector ID.
 
 ## Works with
 
